@@ -1,47 +1,73 @@
 import {
- limitToLast,
- onValue,
- orderByChild,
- push,
- query,
- ref,
- serverTimestamp,
+  limitToLast,
+  onValue,
+  orderByChild,
+  push,
+  query,
+  ref,
+  serverTimestamp,
 } from 'firebase/database';
-import { Platform } from 'react-native';
-import { db } from './firebase';
+import { auth, db } from './firebase';
+
+export const DEVICE_ID =
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
 export type ChatMessage = {
- id: string;
- author: string;
- text: string;
- sentAt: number;
- deviceId: string;
+  id: string;
+  uid: string;
+  author: string;
+  text: string;
+  sentAt: number;
+  deviceId: string;
 };
-const MY_NAME = 'Amanbol';
-export const AUTHOR = `${MY_NAME} (${Platform.OS})`;
-export const DEVICE_ID = 'd-' + Math.random().toString(36).slice(2, 10);
+
 export function sendMessage(eventId: number, text: string) {
- return push(ref(db, `chats/${eventId}`), {
- author: AUTHOR,
- text,
- sentAt: serverTimestamp(),
- deviceId: DEVICE_ID,
- });
+  const user = auth.currentUser;
+  if (!user || !user.email) {
+    throw new Error('Sign in to chat');
+  }
+  return push(ref(db, `chats/${eventId}`), {
+    uid: user.uid,
+    author: user.email.split('@')[0],
+    text,
+    sentAt: serverTimestamp(),
+    deviceId: DEVICE_ID,
+  });
 }
+
 export function subscribeToChat(
- eventId: number,
- onMessages: (messages: ChatMessage[]) => void,
- onError: () => void,
+  eventId: number,
+  onMessages: (messages: ChatMessage[]) => void,
+  onError?: (error: Error) => void
 ) {
- const chatQuery = query(ref(db, `chats/${eventId}`), orderByChild('sentAt'), limitToLast(50));
- return onValue(
- chatQuery,
- (snapshot) => {
- const messages: ChatMessage[] = [];
- snapshot.forEach((child) => {
- messages.push({ id: child.key!, ...child.val() });
- });
- onMessages(messages);
- },
- onError,
- );
+  const q = query(
+    ref(db, `chats/${eventId}`),
+    orderByChild('sentAt'),
+    limitToLast(50)
+  );
+
+  return onValue(
+    q,
+    (snapshot) => {
+      const list: ChatMessage[] = [];
+      snapshot.forEach((child) => {
+        const val = child.val();
+        if (!val) return;
+        list.push({
+          id: child.key ?? '',
+          uid: typeof val.uid === 'string' ? val.uid : '',
+          author: String(val.author ?? ''),
+          text: String(val.text ?? ''),
+          sentAt: typeof val.sentAt === 'number' ? val.sentAt : 0,
+          deviceId: String(val.deviceId ?? ''),
+        });
+      });
+      onMessages(list);
+    },
+    (error) => {
+      onError?.(error);
+    }
+  );
 }
