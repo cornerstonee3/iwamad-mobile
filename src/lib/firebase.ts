@@ -1,5 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getDatabase } from 'firebase/database';
+import { initializeAuth } from 'firebase/auth';
+import { persistence } from './authPersistence';
 const firebaseConfig = {
  apiKey: "AIzaSyDxnPsOzh8wjFlUwDwx8CyFgC8ReXv71TA",
  authDomain: "iwamad-chat-443ec.firebaseapp.com",
@@ -11,3 +13,4 @@ const firebaseConfig = {
 };
 export const app = initializeApp(firebaseConfig);
 export const db = getDatabase(app);
+export const auth = initializeAuth(app, { persistence });
