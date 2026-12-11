@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { FlatList, View, Text, TextInput, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { router } from 'expo-router';
-import EventRow from '../../src/components/EventRow';
+import { EventRow } from '../../src/components/EventRow';
 import { useEvents } from '../../src/hooks/useEvents';
 import { useSavedIds } from '../../src/hooks/useSavedIds';
+
+function openEvent(id: number) {
+  router.push(`/events/${id}`);
+}
 
 export default function EventsScreen() {
   const [searchText, setSearchText] = useState('');
@@ -32,8 +36,8 @@ export default function EventsScreen() {
     );
   }
 
-  const filteredEvents = (data || []).filter(event => 
-    event.title.toLowerCase().includes(searchText.toLowerCase())
+  const filteredEvents = (data || []).filter((event) =>
+    event.title.toLowerCase().includes(searchText.toLowerCase()),
   );
 
   return (
@@ -52,11 +56,11 @@ export default function EventsScreen() {
         data={filteredEvents}
         keyExtractor={(e) => String(e.id)}
         renderItem={({ item }) => (
-          <EventRow 
-            event={item} 
-            onPress={() => router.push(`/events/${item.id}`)} 
-            onToggleSaved={() => toggleSaved(item.id)}
-            isSaved={savedIds.includes(item.id)}
+          <EventRow
+            event={item}
+            saved={savedIds.includes(item.id)}
+            onOpen={openEvent}
+            onToggleSaved={toggleSaved}
           />
         )}
         ListEmptyComponent={
@@ -78,5 +82,5 @@ const styles = StyleSheet.create({
   statusText: { marginTop: 10, fontSize: 16 },
   errorTitle: { fontSize: 20, fontWeight: 'bold', color: 'red' },
   retryButton: { marginTop: 20, backgroundColor: '#007AFF', paddingHorizontal: 20, borderRadius: 8, minHeight: 44, justifyContent: 'center' },
-  retryText: { color: '#fff', fontSize: 16, fontWeight: 'bold' }
+  retryText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
 });
